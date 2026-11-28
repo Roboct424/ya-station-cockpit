@@ -157,6 +157,16 @@ fn tcp_alive(ip: &str, port: u16) -> bool {
     }
 }
 
+fn is_private_ip(ip: &str) -> bool {
+    let Ok(addr) = ip.parse::<std::net::Ipv4Addr>() else {
+        return false;
+    };
+    let octets = addr.octets();
+    octets[0] == 10
+        || (octets[0] == 172 && (16..=31).contains(&octets[1]))
+        || (octets[0] == 192 && octets[1] == 168)
+}
+
 /// Все станции Яндекса в наших подсетях (точка доступа и провод).
 ///
 /// Нужно, когда к точке подключены две колонки: панель не должна
@@ -177,7 +187,7 @@ pub fn find_stations() -> Vec<FoundStation> {
         if ip.matches('.').count() != 3 {
             continue;
         }
-        if !(ip.starts_with("192.168.137.") || ip.starts_with("192.168.138.")) {
+        if !is_private_ip(ip) {
             continue;
         }
         let Some(mac) = parts.next() else { continue };
@@ -272,7 +282,7 @@ pub fn find_station() -> Option<String> {
             (mac.starts_with("b8-87-6e")
                 || mac.starts_with("3c-0b-4f")
                 || mac.starts_with("ac-ba-c0"))
-                && (ip.starts_with("192.168.138.") || ip.starts_with("192.168.137."))
+                && is_private_ip(ip)
         })
         .map(|(_, ip)| ip.clone())
         .collect();
@@ -291,7 +301,7 @@ pub fn find_station() -> Option<String> {
     // 192.168.138.0/24. Иначе в кандидаты попадут чужие устройства из Wi-Fi.
     let candidates: Vec<String> = by_mac
         .values()
-        .filter(|ip| ip.starts_with("192.168.138.") || ip.starts_with("192.168.137."))
+        .filter(|ip| is_private_ip(ip))
         .filter(|ip| !ip.ends_with(".1") && !ip.ends_with(".255"))
         .cloned()
         .collect();
