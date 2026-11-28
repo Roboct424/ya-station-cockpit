@@ -50,3 +50,14 @@ received fatal alert: UnknownCA
 корень без ADB нельзя. Варианты: USB ADB, звуковой код активации ADB,
 либо официальное обновление через приложение/реальный CDN. После
 появления ADB — наш CA, приватность, маркеры.
+
+## Скрипты v1.6.29
+
+* `firmware/mini2/guard.sh` — маркеры ADB + `activate_adb.sh check` +
+  `S98cockpit-adb` без offline iptables.
+* `firmware/mini2/privacy.sh` — убирает `updatesd`, `telemetry`,
+  `fluent-bitd`; на writable rootfs пишет `launch.json`, иначе bind-mount.
+* В шаге 4 для Mini 2 есть «Приватность и блокировка OTA».
+
+Официальную регистрацию hub не перехватывает: станция идёт в настоящий
+Яндекс; после появления ADB watcher применяет guard/privacy.

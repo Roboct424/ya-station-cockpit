@@ -2166,7 +2166,7 @@ fn maint_json(family: &str, _arch: &str) -> serde_json::Value {
         ),
         "mini2" => (
             "/data/quasar, /etc/hosts",
-            "S99adbguard (Mini 2)",
+            "маркеры ADB + S98cockpit-adb, без offline iptables",
             "системный якорь (MINI 2)",
             "снять сторож, вернуть /etc и hosts",
         ),
@@ -2188,6 +2188,13 @@ fn maint_json(family: &str, _arch: &str) -> serde_json::Value {
         serde_json::json!({"id": "guard", "title": format!("Закрепить ADB · {name}"), "hint": guard}),
         serde_json::json!({"id": "ca", "title": format!("Установить наш CA · {name}"), "hint": ca}),
     ];
+    if family == "mini2" {
+        items.push(serde_json::json!({
+            "id": "privacy",
+            "title": format!("Приватность и блокировка OTA · {name}"),
+            "hint": "убрать updatesd, telemetry и fluent-bitd; Alice и музыка остаются"
+        }));
+    }
     if family == "mini3" {
         items.push(serde_json::json!({
             "id": "privacy",

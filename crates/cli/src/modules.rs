@@ -341,6 +341,13 @@ fn is_mini3() -> bool {
     crate::station::family_for(id, platform) == "mini3"
 }
 
+fn is_mini2() -> bool {
+    let info = crate::station::load();
+    let platform = info.get("platform").and_then(|v| v.as_str()).unwrap_or("");
+    let id = info.get("device_id").and_then(|v| v.as_str()).unwrap_or("");
+    crate::station::family_for(id, platform) == "mini2"
+}
+
 fn backup_pull(ctx: &ModuleCtx) -> Result<String, String> {
     adb_connect(ctx)?;
     if is_mini3() {
@@ -422,6 +429,16 @@ fn guard_mini3(ctx: &ModuleCtx) -> Result<String, String> {
     adb(ctx, &["shell", "sh /data/opt/cockpit/guard.sh"])
 }
 
+fn guard_mini2(ctx: &ModuleCtx) -> Result<String, String> {
+    let script = PathBuf::from("firmware").join("mini2").join("guard.sh");
+    if !script.exists() {
+        return Err(format!("нет {}", script.display()));
+    }
+    adb(ctx, &["shell", "mkdir -p /data/opt/cockpit"])?;
+    push_script(ctx, &script, "/data/opt/cockpit/guard.sh")?;
+    adb(ctx, &["shell", "sh /data/opt/cockpit/guard.sh"])
+}
+
 fn ca_install_mini3(ctx: &ModuleCtx) -> Result<String, String> {
     const AAA: &str = include_str!("../assets/aaa-root.pem");
     let script = PathBuf::from("firmware").join("mini3").join("ca.sh");
@@ -453,6 +470,9 @@ fn ca_install_mini3(ctx: &ModuleCtx) -> Result<String, String> {
 
 fn adb_noupdate(ctx: &ModuleCtx) -> Result<String, String> {
     adb_connect(ctx)?;
+    if is_mini2() {
+        return adb_privacy(ctx);
+    }
     let script = PathBuf::from("firmware").join("mini3").join("noupdate.sh");
     if !script.exists() {
         return Err(format!("нет {}", script.display()));
@@ -466,10 +486,14 @@ fn adb_noupdate(ctx: &ModuleCtx) -> Result<String, String> {
 
 fn adb_privacy(ctx: &ModuleCtx) -> Result<String, String> {
     adb_connect(ctx)?;
-    if !is_mini3() {
-        return Err("приватность пока только для Mini 3".to_string());
-    }
-    let script = PathBuf::from("firmware").join("mini3").join("privacy.sh");
+    let family = if is_mini3() {
+        "mini3"
+    } else if is_mini2() {
+        "mini2"
+    } else {
+        return Err("приватность только для Mini 2 / Mini 3".to_string());
+    };
+    let script = PathBuf::from("firmware").join(family).join("privacy.sh");
     if !script.exists() {
         return Err(format!("нет {}", script.display()));
     }
@@ -1325,6 +1349,9 @@ fn adb_guard(ctx: &ModuleCtx) -> Result<String, String> {
     adb_connect(ctx)?;
     if is_mini3() {
         return guard_mini3(ctx);
+    }
+    if is_mini2() {
+        return guard_mini2(ctx);
     }
     let script = PathBuf::from("firmware").join("S99adbguard");
     if !script.exists() {

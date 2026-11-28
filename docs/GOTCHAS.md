@@ -2056,3 +2056,18 @@ quasar: emudhra-quasar отвергнут, следующий — noroot
 **Исправление.** Ищем по OUI в любой **частной** IPv4-сети
 (is_private_ip: 10/8, 172.16/12, 192.168/16). Проверено на
 192.168.84.96.
+
+---
+
+## G-124. Mini 2: ADB guard не должен уводить станцию в оффлайн
+
+Старый `S99adbguard` вызывает `offline_mode.sh` и `iptables local_only` —
+это ломает официальный аккаунт/Alice. Для Mini 2 нужен другой guard:
+
+* маркеры `activate_adb_*` в оба набора путей + `chattr +i`;
+* `activate_adb.sh check` для `adbd.network`;
+* `S98cockpit-adb` только с маркерами и `check`, **без** iptables/offline.
+
+`privacy.sh` убирает `updatesd`, `telemetry`, `fluent-bitd`, оставляя
+`mediad` и `platformd`. На writable rootfs патч пишется в `/system`, иначе
+bind-mount и предупреждение «до перезагрузки».

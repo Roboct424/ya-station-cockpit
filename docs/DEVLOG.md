@@ -1498,3 +1498,17 @@ http=200 size=577
   192.168/16). Mini 3 на домашней сети находится автоматически.
 * Проверено: Mini 3 в Home 5G — 192.168.84.96, ADB открыт, privacy/AAA
   на месте.
+
+## 2026-11-28 - v1.6.29: Mini 2 — ADB guard и блокировка OTA
+
+* `firmware/mini2/guard.sh`: маркеры ADB в оба набора путей, `chattr +i`,
+  `activate_adb.sh check`, `S98cockpit-adb` **без** `offline_mode`/iptables.
+  Станция остаётся на официальном аккаунте и в интернете.
+* `firmware/mini2/privacy.sh`: убирает `updatesd`, `telemetry` и
+  `fluent-bitd`. Если rootfs writable — пишет `launch.json` прямо в
+  `/system`; если нет — bind-mount до ребута. Alice и музыка остаются.
+* `modules.rs`: `is_mini2`, `guard_mini2`, маршруты `adb.guard`,
+  `adb.privacy`, `adb.noupdate` для Mini 2. Шаг 4 — «Приватность и
+  блокировка OTA».
+* Для официальной регистрации MITM не поднимаем: hub не перехватывает,
+  watcher ждёт открытия ADB и применяет guard/privacy после регистрации.
